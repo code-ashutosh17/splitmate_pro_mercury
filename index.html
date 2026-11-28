@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="manifest" href="manifest.json" />
+  <title>SplitMate Pro — Smart Hostel & Trip Expense Splitter</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    .auth-overlay {
+      position: fixed; inset: 0;
+      background: radial-gradient(circle at top, #17253b 0%, #0b1322 65%, #070d17 100%);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 9999; padding: 20px; color: #f8fafc;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .auth-wrapper { width: 100%; max-width: 410px; text-align: center; }
+    .auth-pill-top {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #34d399; font-size: 0.72rem; font-weight: 600;
+      padding: 4px 12px; border-radius: 999px; margin-bottom: 12px;
+    }
+    .auth-brand {
+      font-size: 1.75rem; font-weight: 800; margin: 0 0 6px;
+      display: flex; align-items: center; justify-content: center; gap: 8px; color: #ffffff;
+    }
+    .auth-sub { color: #94a3b8; font-size: 0.82rem; margin: 0 0 22px; line-height: 1.4; }
+    .auth-card {
+      background: rgba(23, 33, 52, 0.92); border: 1px solid rgba(148, 163, 184, 0.18);
+      padding: 24px; border-radius: 16px; box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5); text-align: left;
+    }
+    .auth-tabs {
+      display: flex; gap: 18px; border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      margin-bottom: 18px; padding-bottom: 10px;
+    }
+    .auth-tab {
+      background: none; border: none; color: #94a3b8; font-size: 0.88rem;
+      font-weight: 600; cursor: pointer; padding: 0; position: relative;
+    }
+    .auth-tab.active { color: #60a5fa; }
+    .auth-tab.active::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -11px;
+      height: 2px; background: #3b82f6; border-radius: 2px;
+    }
+    .auth-label { display: block; font-size: 0.78rem; color: #cbd5e1; margin-bottom: 6px; font-weight: 500; }
+    .auth-card input {
+      width: 100%; margin-bottom: 14px; padding: 11px 13px;
+      background: #ffffff; color: #0f172a; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 0.9rem; box-sizing: border-box;
+    }
+    .auth-submit {
+      width: 100%; padding: 11px; border: none; border-radius: 8px;
+      background: linear-gradient(90deg, #3b82f6, #2563eb);
+      color: #ffffff; font-weight: 600; font-size: 0.92rem; cursor: pointer;
+    }
+    .auth-err { color: #f87171; font-size: 0.78rem; margin-bottom: 10px; min-height: 16px; }
+    .auth-badges {
+      display: flex; justify-content: center; flex-wrap: wrap; gap: 14px;
+      margin-top: 18px; font-size: 0.72rem; color: #94a3b8;
+    }
+    .user-pill {
+      background: rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 20px;
+      font-size: 0.8rem; display: flex; align-items: center; gap: 8px;
+    }
+    .deadline-banner {
+      background: #fef2f2; border: 1px solid #fecaca; color: #991b1b;
+      padding: 10px 14px; border-radius: 10px; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+      font-size: 0.88rem;
+    }
+    .deadline-banner.safe { background: #eff6ff; border-color: #bfdbfe; color: #1e40af; }
+    .ocr-box {
+      margin-top: 8px; padding-top: 8px; border-top: 1px dashed #cbd5e1;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .split-checks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+    .split-chip {
+      display: inline-flex; align-items: center; gap: 4px; background: #f1f5f9;
+      padding: 4px 10px; border-radius: 16px; font-size: 0.82rem; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="auth-overlay" id="authModal">
+    <div class="auth-wrapper">
+      <div class="auth-pill-top">● Encrypted Hostel Ledger • Cloud Sync</div>
+      <h2 class="auth-brand">💸 Smart Expense Splitter</h2>
+      <p class="auth-sub">Split group trips & hostel bills fairly • Minimum-transfer UPI settlements</p>
+
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button type="button" class="auth-tab active" id="tabLogin" onclick="switchAuthTab('login')">🔑 Sign In</button>
+          <button type="button" class="auth-tab" id="tabSignup" onclick="switchAuthTab('signup')">✨ Create Account</button>
+        </div>
+
+        <label class="auth-label" for="authEmail">Username / Email ID</label>
+        <input id="authEmail" type="email" placeholder="e.g. piyush@rit.edu" />
+
+        <label class="auth-label" for="authPass">Password</label>
+        <input id="authPass" type="password" placeholder="Enter password (min 6 chars)" onkeydown="if(event.key==='Enter') handleAuth()" />
+
+        <div class="auth-err" id="authErr"></div>
+        <button type="button" class="auth-submit" id="authSubmitBtn" onclick="handleAuth()">Sign In to Workspace →</button>
+      </div>
+
+      <div class="auth-badges">
+        <span>🔒 Firebase Auth & HTTPS Secured</span> 
+        <span>⚡ Zero-Friction UPI</span>
+        <span>💬 WhatsApp Alerts</span>
+      </div>
+    </div>
+  </div>
+
+  <header>
+    <div>
+      <h1>💸 SplitMate Pro</h1>
+      <p>PWA Mobile App • Auto Push Alerts • UPI Intent Verification</p>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <div class="user-pill" id="userBadge" style="display:none;">
+        <span id="userEmailText"></span>
+        <button onclick="logoutUser()" style="background:#ef4444; color:#fff; border:none; border-radius:12px; padding:2px 8px; cursor:pointer; font-size:0.75rem;">Logout</button>
+      </div>
+      <button onclick="openLiveSyncModal()" id="liveSyncHeaderBtn" style="background:rgba(255,255,255,0.18); border:1px solid rgba(255,255,255,0.35); color:#ffffff; padding:6px 12px; border-radius:999px; font-weight:700; font-size:12px; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+          <span id="liveSyncDot" style="width:8px; height:8px; border-radius:50%; background:#94a3b8;"></span>
+          🔗 Live Sync
+        </button>
+      <div style="display:flex; align-items:center; gap:6px; background:rgba(255,255,255,0.18); padding:4px 10px; border-radius:20px; margin-right:4px;">
+        <button onclick="document.documentElement.removeAttribute('data-theme')" title="Indigo" style="width:18px; height:18px; border-radius:50%; border:2px solid #fff; background:#4f46e5; cursor:pointer;"></button>
+        <button onclick="document.documentElement.setAttribute('data-theme','dark')" title="Dark Mode" style="width:18px; height:18px; border-radius:50%; border:2px solid #fff; background:#0f172a; cursor:pointer;"></button>
+        <button onclick="document.documentElement.setAttribute('data-theme','green')" title="Emerald Green" style="width:18px; height:18px; border-radius:50%; border:2px solid #fff; background:#059669; cursor:pointer;"></button>
+        <button onclick="document.documentElement.setAttribute('data-theme','purple')" title="Royal Purple" style="width:18px; height:18px; border-radius:50%; border:2px solid #fff; background:#7c3aed; cursor:pointer;"></button>
+        <button onclick="document.documentElement.setAttribute('data-theme','orange')" title="Sunset Orange" style="width:18px; height:18px; border-radius:50%; border:2px solid #fff; background:#ea580c; cursor:pointer;"></button>
+      </div>
+      <button class="btn btn-ghost" id="installPwaBtn" style="display:none; background:#10b981; color:#fff;" onclick="installPWA()">📲 Install App</button>
+      <button class="btn btn-ghost" onclick="enablePushAlerts()">🔔 Enable Alerts</button>
+      <button class="btn btn-ghost" onclick="addGroup()">+ New Group</button>
+      <button class="btn btn-ghost" onclick="exportReport()">📥 Export</button>
+      <button class="btn btn-ghost" onclick="resetDemo()">Reset</button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="group-bar" id="groupBar"></div>
+
+    <div class="deadline-banner safe" id="deadlineBanner">
+      <span id="deadlineText">⏰ Set a payment deadline & recurring monthly hostel reminder</span>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <label style="font-size:0.78rem; display:inline-flex; align-items:center; gap:4px; cursor:pointer;">
+          <input type="checkbox" id="recurringChk" onchange="toggleRecurring()" />
+          <span>🔁 Monthly Hostel/Mess Auto-Remind</span>
+        </label>
+        <input type="date" id="deadlineIn" onchange="setDeadline()" style="padding:4px 8px; border-radius:6px; border:1px solid #cbd5e1; font-size:0.8rem;" />
+      </div>
+    </div>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>👥 Group Members, UPI & WhatsApp</h2>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <input id="memberIn" placeholder="Member name (e.g. Keshav)..." onkeydown="if(event.key==='Enter') addMember()" />
+            <div style="display:flex; gap:6px;">
+              <input id="memberUpiIn" placeholder="UPI ID (e.g. keshav@oksbi)" onkeydown="if(event.key==='Enter') addMember()" />
+              <input id="memberPhoneIn" placeholder="WhatsApp (e.g. 9876543210)" onkeydown="if(event.key==='Enter') addMember()" />
+            </div>
+            <button class="btn btn-primary" style="width:100%;" onclick="addMember()">+ Add Member</button>
+          </div>
+          <small style="display:block; margin-top:6px; color:#64748b; font-size:0.75rem;">🔒 Members with pending dues cannot leave until settled. Click [UPI] or [📱] to edit.</small>
+          <div class="tags" id="memberTags"></div>
+        </div>
+
+        <div class="card">
+          <h2>➕ Add New Expense</h2>
+
+          <div class="smart-scanner">
+            <small>✨ Smart Bill Auto-Fill & Receipt OCR Scan</small>
+            <div style="display:flex; gap:6px; margin-top:4px;">
+              <input id="billTextIn" placeholder='e.g. "Hotel 4000, Food 1200, Cab 800"' />
+              <button class="btn btn-primary" onclick="autoFillBill()">Auto-Fill</button>
+            </div>
+            <div class="ocr-box">
+              <label for="ocrFileIn" class="btn" style="background:#e2e8f0; color:#0f172a; font-size:0.78rem; padding:5px 10px; cursor:pointer;">📷 Scan Receipt (OCR)</label>
+              <input type="file" id="ocrFileIn" accept="image/*" style="display:none;" onchange="scanReceiptOCR(event)" />
+              <span id="ocrStatus" style="font-size:0.75rem; color:#475569;">Upload bill photo to auto-extract</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Expense Title</label>
+            <input id="titleIn" placeholder="e.g., Sattu & Fruits, Dehradun Cab" />
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>Amount (₹)</label>
+              <input id="amountIn" type="number" min="1" placeholder="500" />
+            </div>
+            <div class="field">
+              <label>Category</label>
+              <select id="catIn">
+                <option>🍔 Food & Mess</option>
+                <option>🛒 Groceries</option>
+                <option>🚕 Travel & Cab</option>
+                <option>🏠 Room & Bills</option>
+                <option>📦 Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="field">
+              <label>Paid By</label>
+              <select id="payerIn"></select>
+            </div>
+            <div class="field">
+              <label>Split Mode</label>
+              <select id="splitMode" onchange="toggleCustom()">
+                <option value="equal">Selective Equal Split</option>
+                <option value="custom">Custom Exact Amounts</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field" id="selectiveBox">
+            <label style="font-size:0.8rem;">Who shares this expense? (Uncheck if someone paid but didn't use)</label>
+            <div class="split-checks" id="splitChecks"></div>
+          </div>
+
+          <div class="custom-box" id="customBox"></div>
+
+          <label style="display:flex; align-items:center; gap:6px; font-size:0.82rem; margin:8px 0 12px; cursor:pointer;">
+            <input type="checkbox" id="roundOffChk" checked />
+            <span>Round off split amounts to nearest ₹1</span>
+          </label>
+
+          <button class="btn btn-primary" style="width:100%;" onclick="addExpense()">Save to Cloud Database</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="stats">
+          <div class="stat"><small>Total Group Spend</small><strong id="statTotal">₹0</strong></div>
+          <div class="stat"><small>Per Person Avg</small><strong id="statAvg">₹0</strong></div>
+          <div class="stat"><small>Saved Records</small><strong id="statCount">0</strong></div>
+        </div>
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:8px;">
+            <div>
+              <h2 style="margin:0;">📊 Spending Analytics & Monthly Statement</h2>
+              <small style="color:#64748b;">Category breakdown & Paid vs. Fair Share comparison</small>
+            </div>
+            <button onclick="openStatementModal()" style="background:#1e293b; color:#fff; border:none; padding:8px 14px; border-radius:8px; font-weight:600; cursor:pointer; font-size:13px;">📄 Generate Monthly Statement</button>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:16px;">
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px;">
+              <div style="font-weight:700; font-size:14px; color:#0f172a; margin-bottom:12px;">Spending by Category</div>
+              <div id="categoryDonutArea" style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;"></div>
+            </div>
+
+            <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px;">
+              <div style="font-weight:700; font-size:14px; color:#0f172a; margin-bottom:10px;">Paid Out-of-Pocket vs. Consumed Share</div>
+              <div id="paidVsShareBars" style="display:flex; flex-direction:column; gap:10px;"></div>
+              <div style="display:flex; gap:14px; font-size:11px; color:#475569; margin-top:10px;">
+                <span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#3b82f6;margin-right:4px;"></span>Out-of-Pocket Paid</span>
+                <span><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:#eab308;margin-right:4px;"></span>Fair Consumed Share</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>🤝 Smart Settlement + Direct WhatsApp & UPI Intent</h2>
+          <div id="settleList"></div>
+        </div>
+
+        <div class="card">
+          <h2>📊 Net Member Balances</h2>
+          <div id="balList"></div>
+        </div>
+
+        <div class="card">
+          <h2>📈 Category-Wise Spending</h2>
+          <div id="catList"></div>
+        </div>
+
+        <div class="card">
+          <h2>🧾 Cloud Database & Verified UPI Settlements</h2>
+          <div id="histList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="upiModal" onclick="if(event.target===this) closeUPI()">
+    <div class="modal">
+      <h3 id="upiTitle">Pay via UPI Intent</h3>
+      <p id="upiSub" style="font-size:0.85rem; color:#64748b; margin-top:4px;"></p>
+      <p id="upiIdBadge" style="font-size:0.8rem; font-weight:600; color:#4f46e5; margin:6px 0;"></p>
+      <img id="upiQrImg" alt="UPI QR Code" />
+      <div style="display:flex; flex-direction:column; gap:6px; margin-top:8px;">
+        <a id="upiIntentLink" class="btn btn-primary" style="text-decoration:none; text-align:center;">⚡ Open UPI App Directly (GPay/PhonePe)</a>
+        <input id="upiRefIn" placeholder="Enter 12-digit UPI UTR / Ref ID to verify" style="padding:8px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.82rem;" />
+        <button class="btn" style="background:#10b981; color:#fff; width:100%;" onclick="verifyAndSettleUPI()">✅ Verify UTR & Mark Settled</button>
+        <button class="btn" style="background:#e2e8f0; color:#0f172a; width:100%;" onclick="closeUPI()">Close</button>
+      </div>
+    </div>
+  </div>
+<div id="statementModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+    <div id="statementPrintArea" style="background:#ffffff; width:100%; max-width:680px; max-height:90vh; overflow-y:auto; border-radius:16px; padding:24px; box-shadow:0 20px 40px rgba(0,0,0,0.25); color:#0f172a;">
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #e2e8f0; padding-bottom:12px; margin-bottom:16px;">
+        <h2 style="margin:0; font-size:18px;">📄 Monthly Group Financial Statement</h2>
+        <button onclick="closeStatementModal()" style="background:none; border:none; font-size:20px; cursor:pointer; color:#64748b;">✕</button>
+      </div>
+      <div id="statementBody"></div>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px; border-top:1px solid #e2e8f0; padding-top:14px;">
+        <button onclick="closeStatementModal()" style="background:#f1f5f9; color:#334155; border:none; padding:9px 16px; border-radius:8px; font-weight:600; cursor:pointer;">Close</button>
+        <button onclick="window.print()" style="background:#2563eb; color:#fff; border:none; padding:9px 16px; border-radius:8px; font-weight:600; cursor:pointer;">🖨️ Print / Save PDF</button>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <div id="liveSyncModal" onclick="if(event.target===this)closeLiveSyncModal()" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+    <div style="background:#ffffff; width:100%; max-width:460px; border-radius:18px; padding:22px; box-shadow:0 20px 40px rgba(0,0,0,0.25); color:#0f172a;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:16px;">
+        <div style="display:flex; gap:10px; align-items:flex-start;">
+          <span style="font-size:20px;">🔗</span>
+          <div>
+            <h2 style="margin:0; font-size:17px; color:#0f172a;">Real-Time Friend Sync & Room Code</h2>
+            <p style="margin:4px 0 0; font-size:12px; color:#64748b; line-height:1.4;">Share a Room Code with your friends so every expense & settlement updates live on everyone's screen.</p>
+          </div>
+        </div>
+        <button onclick="closeLiveSyncModal()" style="background:none; border:none; font-size:18px; cursor:pointer; color:#64748b;">✕</button>
+      </div>
+
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:10px 14px; display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <span style="font-size:11px; font-weight:700; color:#64748b; letter-spacing:0.5px;">SYNC CONNECTION STATUS</span>
+        <span id="syncStatusPill" style="background:#e2e8f0; color:#334155; font-size:11px; font-weight:700; padding:4px 10px; border-radius:999px;">Local Device Only</span>
+      </div>
+
+      <div style="background:#eff6ff; border:1px solid #bfdbfe; border-radius:12px; padding:14px; margin-bottom:14px;">
+        <div style="font-weight:700; font-size:14px; color:#1e3a8a; margin-bottom:4px;">1. Share Your Current Group Live with Friends</div>
+        <p style="margin:0 0 12px; font-size:12px; color:#475569; line-height:1.4;">Generates a unique 6-character Room Code for <b id="syncGroupName">current group</b> and pushes live updates whenever anyone adds a bill or marks a payment settled.</p>
+        <button onclick="startLiveRoom()" style="width:100%; background:#2563eb; color:#fff; border:none; padding:11px; border-radius:10px; font-weight:700; font-size:13px; cursor:pointer;">🚀 Start Live Room & Generate Invite Code</button>
+        <div id="generatedRoomBox" style="display:none; margin-top:10px; background:#fff; border:1px dashed #2563eb; border-radius:8px; padding:8px 12px; text-align:center;">
+          <span style="font-size:11px; color:#64748b;">ACTIVE ROOM CODE:</span>
+          <div id="activeRoomCodeText" style="font-size:20px; font-weight:800; color:#2563eb; letter-spacing:2px;"></div>
+        </div>
+      </div>
+
+      <div style="background:#f0fdf4; border:1px solid #bbf7d0; border-radius:12px; padding:14px;">
+        <div style="font-weight:700; font-size:14px; color:#14532d; margin-bottom:4px;">2. Join a Friend's Shared Room Code</div>
+        <p style="margin:0 0 10px; font-size:12px; color:#475569; line-height:1.4;">Enter the Room Code your friend shared with you to pull their live group expenses and split bills together:</p>
+        <div style="display:flex; gap:8px;">
+          <input id="joinRoomInput" placeholder="E.G., HK-8492" style="flex:1; padding:10px 12px; border:1px solid #cbd5e1; border-radius:8px; font-weight:700; text-transform:uppercase; font-size:13px;">
+          <button onclick="joinLiveRoom()" style="background:#16a34a; color:#fff; border:none; padding:0 16px; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer;">Join Live →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
